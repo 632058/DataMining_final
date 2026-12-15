@@ -16,6 +16,9 @@ def read_daily_csv(path: Path, columns):
     frame = pd.read_csv(path, parse_dates=["date"]).set_index("date")
     if not frame.index.is_unique or not frame.index.is_monotonic_increasing:
         raise ValueError(f"Expected unique, ascending dates in {path}")
+    missing = [name for name in columns if name not in frame]
+    if missing:
+        raise ValueError(f"{path} is missing required columns {', '.join(missing)}")
     values = frame[list(columns)]
     if not np.isfinite(values.to_numpy()).all():
         raise ValueError(f"Non-finite input in {path}")

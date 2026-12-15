@@ -9,6 +9,9 @@ description = "WTI realized variance forecasts using graph-state PC1 and mean no
 requires-python = ">=3.9"
 dependencies = ["numpy==2.0.2", "pandas==2.3.3", "scipy==1.13.1"]
 
+[project.optional-dependencies]
+training = ["torch==2.8.0", "duckdb==1.4.4", "scikit-learn==1.6.1", "tqdm==4.67.1"]
+
 [project.scripts]
 wti-forecast = "wti_forecast.cli:main"
 
