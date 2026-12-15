@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "wti-pc1-mean-norm"
+name = "wti-forecast"
 version = "0.1.0"
-description = "WTI realized variance forecasts using graph-state PC1 and mean norm"
+description = "WTI realized variance forecasting"
 requires-python = ">=3.9"
 dependencies = ["numpy==2.0.2", "pandas==2.3.3", "scipy==1.13.1"]
 

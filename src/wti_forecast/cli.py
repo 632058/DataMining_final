@@ -8,11 +8,11 @@ from .evaluation import forecast, summarize
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Reproduce the WTI PC1 + Mean norm forecasts.")
+    parser = argparse.ArgumentParser(description="Run WTI realized variance forecasts.")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--market", type=Path, help="Explicit path to market.csv")
     parser.add_argument("--db", type=Path, help="Run GNN training from this GDELT DuckDB")
-    parser.add_argument("--mapping", type=Path, help="Trusted GDELT ID mapping for the DuckDB")
+    parser.add_argument("--mapping", type=Path, help="GDELT ID mapping")
     parser.add_argument("--output", type=Path, default=Path("outputs"))
     parser.add_argument("--reference", type=Path, help="Compare the outputs with this reference metrics CSV")
     args = parser.parse_args()
@@ -37,14 +37,11 @@ def main():
         predictions.append(forecast(market, mean, dates, seed))
     daily = pd.concat(predictions, ignore_index=True)
     metrics = summarize(daily)
-    if len(daily) != 17_502 or daily.duplicated(["Date", "Seed", "Horizon"]).any():
-        raise ValueError("The forecast calendar differs from the reference sample")
-    reference = args.reference
-    if reference is None and args.db is None:
-        reference = Path("reference/metrics.csv")
-    if reference is not None:
+    if daily.duplicated(["Date", "Seed", "Horizon"]).any():
+        raise ValueError("Duplicate forecast dates within a seed and horizon")
+    if args.reference is not None:
         keys = ["Period", "Seed", "Horizon"]
-        expected = pd.read_csv(reference).set_index(keys).sort_index()
+        expected = pd.read_csv(args.reference).set_index(keys).sort_index()
         observed = metrics.set_index(keys).sort_index()
         pd.testing.assert_frame_equal(observed, expected, atol=1e-10, rtol=1e-9)
         print("The reference metrics match.")

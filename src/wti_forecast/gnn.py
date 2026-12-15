@@ -22,10 +22,10 @@ class WeightedGCN(nn.Module):
         return self.norm(output).relu()
 
 
-class FullGNN(nn.Module):
+class GraphNetwork(nn.Module):
     def __init__(self, num_entities):
         super().__init__()
-        # Keep the initialization order fixed so the archived seeds are reproducible.
+        # Initialization order determines the seeded weights.
         self.gcn = WeightedGCN()
         self.project = nn.Sequential(nn.Linear(16, STATE_DIM), nn.ReLU(), nn.Dropout(0.1))
         self.context_fusion = nn.Sequential(nn.Linear(STATE_DIM + 1, STATE_DIM), nn.Tanh())
@@ -52,7 +52,7 @@ class OnlineTrainer:
 
     def __init__(self, num_entities):
         self.num_entities = num_entities
-        self.model = FullGNN(num_entities)
+        self.model = GraphNetwork(num_entities)
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=0.0005, weight_decay=1e-4)
         self.loss = nn.PoissonNLLLoss(log_input=True, full=True, reduction="mean")
         self.reset_memory()

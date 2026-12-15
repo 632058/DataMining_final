@@ -6,8 +6,8 @@ from .data import EVALUATION_END, HORIZONS, LOG_EPSILON, MARKET_COLUMNS, TRAIN_S
 from .model import graph_features, ridge_forecast, standardize
 
 
-BASELINE = "HAR-OVX"
-METHOD = "PC1 + Mean norm"
+BASELINE = "Baseline"
+WITH_GRAPH_FEATURES = "With_Graph_Features"
 MIN_TRAIN = 250
 
 
@@ -38,7 +38,7 @@ def forecast(market, means, graph_dates, seed):
                 "Last_Training_Origin": market.index[stop - 1],
                 "Target_Start": market.index[pos + 1], "Target_End": market.index[pos + horizon],
                 BASELINE: ridge_forecast(x, labels, xt),
-                METHOD: ridge_forecast(np.column_stack((x, g)), labels, np.r_[xt, gt]),
+                WITH_GRAPH_FEATURES: ridge_forecast(np.column_stack((x, g)), labels, np.r_[xt, gt]),
             })
     return pd.DataFrame(records)
 
@@ -74,11 +74,11 @@ def summarize(predictions):
             ("ex2020", daily.loc[~daily.Date.dt.year.eq(2020)]),
         ):
             baseline = qlike(sample.Actual.to_numpy(), sample[BASELINE].to_numpy())
-            proposed = qlike(sample.Actual.to_numpy(), sample[METHOD].to_numpy())
+            graph = qlike(sample.Actual.to_numpy(), sample[WITH_GRAPH_FEATURES].to_numpy())
             rows.append({
                 "Period": period, "Seed": seed, "Horizon": horizon, "N": len(sample),
-                "HAR-OVX_QLIKE": baseline.mean(), "PC1_Mean_Norm_QLIKE": proposed.mean(),
-                "Improvement_Pct": 100 * (1 - proposed.mean() / baseline.mean()),
-                "HLN_P": one_sided_hln(proposed - baseline, HORIZONS[horizon]) if period != "ex2020" else np.nan,
+                "Baseline_QLIKE": baseline.mean(), "With_Graph_Features_QLIKE": graph.mean(),
+                "Improvement_Pct": 100 * (1 - graph.mean() / baseline.mean()),
+                "HLN_P": one_sided_hln(graph - baseline, HORIZONS[horizon]) if period != "ex2020" else np.nan,
             })
     return pd.DataFrame(rows)
