@@ -7,9 +7,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
+from tkg_visuals import plot_directed_network, plot_pair_matrix, plot_world_map
 from wti_forecast.graph_data import GraphData
 
 
@@ -89,32 +89,6 @@ def plot_graph_activity(daily, output):
     plt.close(figure)
 
 
-def plot_pair_matrix(pairs, month, output):
-    if pairs.empty:
-        return
-    incident = pd.concat([
-        pairs.groupby("source").relation_edges.sum(),
-        pairs.groupby("target").relation_edges.sum(),
-    ]).groupby(level=0).sum()
-    entities = incident.nlargest(8).index
-    matrix = pairs.pivot(index="source", columns="target", values="relation_edges")
-    matrix = matrix.reindex(index=entities, columns=entities).fillna(0)
-    figure, axis = plt.subplots(figsize=(8, 6), layout="constrained")
-    image = axis.imshow(matrix, cmap="Blues")
-    axis.set_xticks(range(len(entities)), entities)
-    axis.set_yticks(range(len(entities)), entities)
-    axis.set_xlabel("Target entity")
-    axis.set_ylabel("Source entity")
-    axis.set_title(f"GDELT directed relations in {month}")
-    for (row, column), value in np.ndenumerate(matrix.to_numpy()):
-        if value:
-            axis.text(column, row, f"{value:,.0f}", ha="center", va="center",
-                      color="white" if value > image.norm.vmax * 0.55 else "#1b2d42")
-    figure.colorbar(image, ax=axis, label="Relation-edge rows across snapshots")
-    figure.savefig(output, dpi=160)
-    plt.close(figure)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path,
@@ -132,6 +106,8 @@ def main():
     roots.to_csv(args.output / "relation_roots.csv")
     pairs.to_csv(args.output / f"directed_pairs_{args.month}.csv", index=False)
     plot_graph_activity(daily, args.output / "graph_activity.png")
+    plot_world_map(pairs, args.month, args.output / f"world_map_{args.month}.png")
+    plot_directed_network(pairs, args.month, args.output / f"directed_network_{args.month}.png")
     plot_pair_matrix(pairs, args.month, args.output / f"pair_matrix_{args.month}.png")
     print(annual.round(4).to_string())
     print(f"\nLeading directed pairs in {args.month}")
