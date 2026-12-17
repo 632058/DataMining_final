@@ -54,9 +54,12 @@ Run these examples from the repository root. The graph example uses the DuckDB d
 
 ```sh
 python -m pip install -e ".[examples]"
-python examples/plot_tkg.py --month 2020-04
+python examples/plot_tkg.py --date 2020-01-08
+python examples/plot_tkg.py --date 2022-02-24
 python examples/summarize_market.py
 ```
 
 - [plot_tkg.py](examples/plot_tkg.py) reads `training_ready_data` with the same CAMEO root-code filter as training. It writes a daily activity chart, a world map, a directed network and a source-to-target heatmap to `outputs/eda/tkg/`, together with the underlying CSV tables. The map shades countries by combined incoming and outgoing edge counts and connects the six mapped pairs with the largest combined counts. The network shows both directions of the six strongest pairs across all entities. Heatmap rows are sources, columns are targets, and cells count relation-edge rows across the selected month's snapshots. The world outlines come from [Natural Earth 1:110m](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/) v5.1.1. Specify `--db` to use a different DuckDB path or `--month` to change the month.
 - [summarize_market.py](examples/summarize_market.py) writes annual counts, means, medians and 95th percentiles to `outputs/eda/annual_market_summary.csv`. It writes Pearson and Spearman correlations of OVX with same-session and next-session realized variance to `outputs/eda/ovx_rv_correlations.csv`. The session counts show which calendar years have partial coverage.
+
+The two date examples cover [Iran's strikes on bases housing U.S. troops in Iraq](https://missilethreat.csis.org/when-iran-attacks/) and [Russia's full-scale invasion of Ukraine](https://www.un.org/sg/en/content/sg/statements/2022-02-24/statement-the-secretary-general-ukraine). Daily figures weight edges by GDELT event records recovered from the stored log weights. The pair CSV also reports the CAMEO 19 count and the pair's median daily event count over up to 20 preceding available snapshots, with absent pairs counted as zero. Monthly figures use relation-edge rows.

@@ -32,8 +32,8 @@ def new_figure(size, title, subtitle, source):
 
 
 def incident_counts(pairs):
-    return (pairs.groupby("source").relation_edges.sum()
-            .add(pairs.groupby("target").relation_edges.sum(), fill_value=0)
+    return (pairs.groupby("source").weight.sum()
+            .add(pairs.groupby("target").weight.sum(), fill_value=0)
             .sort_values(ascending=False, kind="stable"))
 
 
@@ -49,7 +49,7 @@ def color_key(figure, extent, cmap, norm, label):
     return key
 
 
-def plot_world_map(pairs, month, output):
+def plot_world_map(pairs, period, output, unit):
     features = json.loads(WORLD.read_text(encoding="utf-8"))["features"]
     anchors = {f["properties"]["code"]: f["properties"]["anchor"] for f in features}
     counts = incident_counts(pairs)
@@ -57,7 +57,7 @@ def plot_world_map(pairs, month, output):
     norm = PowerNorm(gamma=0.55, vmin=0, vmax=max(1, shown.max()) if len(shown) else 1)
     mapped_pairs = pairs.loc[pairs.source.isin(anchors) & pairs.target.isin(anchors)]
     dyads, _ = ranked_dyads(mapped_pairs, 6)
-    figure = new_figure((12, 7), f"Where GDELT links concentrate  /  {month}",
+    figure = new_figure((12, 7), f"Where GDELT links concentrate  /  {period}",
                         "Shading shows country activity. Amber lines connect the strongest mapped pairs.",
                         "GDELT training snapshots  ·  Boundaries from Natural Earth 1:110m")
     axis = figure.add_axes([0.043, 0.18, 0.91, 0.66])
@@ -101,7 +101,7 @@ def plot_world_map(pairs, month, output):
                       ha="left" if dx > 0 else "right", va="center",
                       path_effects=[effects.withStroke(linewidth=2.2, foreground=BG)])
     color_key(figure, [0.056, 0.127, 0.33, 0.018], MAP_COLORS, norm,
-              "Incoming + outgoing relation-edge rows")
+              f"Incoming + outgoing {unit}")
     if len(shown):
         figure.text(0.94, 0.116, "  ·  ".join(f"{k} {v:,.0f}" for k, v in shown.head(3).items()),
                     ha="right", color=INK, fontsize=10, weight="bold")
@@ -112,9 +112,9 @@ def plot_world_map(pairs, month, output):
 def ranked_dyads(pairs, limit):
     endpoints = np.sort(pairs[["source", "target"]].to_numpy(dtype=str), axis=1)
     ranked = pairs.assign(left=endpoints[:, 0], right=endpoints[:, 1])
-    totals = (ranked.groupby(["left", "right"]).relation_edges.sum()
+    totals = (ranked.groupby(["left", "right"]).weight.sum()
               .nlargest(limit).index)
-    edges = {(row.source, row.target): row.relation_edges
+    edges = {(row.source, row.target): row.weight
              for row in ranked.itertuples() if (row.left, row.right) in totals}
     return list(totals), edges
 
@@ -153,13 +153,13 @@ def network_positions(dyads, counts):
     return positions
 
 
-def plot_directed_network(pairs, month, output):
+def plot_directed_network(pairs, period, output, unit):
     if pairs.empty:
         return
     dyads, edges = ranked_dyads(pairs, 6)
     counts = incident_counts(pairs)
     positions = network_positions(dyads, counts)
-    figure = new_figure((12, 6.5), f"Strongest directed connections  /  {month}",
+    figure = new_figure((12, 6.5), f"Strongest directed connections  /  {period}",
                         f"{len(dyads)} leading pairs by combined volume, with each direction shown separately.",
                         "GDELT training snapshots  ·  Counts exclude self-loops")
     axis = figure.add_axes([0.06, 0.185, 0.88, 0.635])
@@ -184,13 +184,13 @@ def plot_directed_network(pairs, month, output):
                   ha="center", va="center", weight="bold", zorder=5)
     figure.text(0.055, 0.115, "Higher direction within pair", color=TEAL, fontsize=10, weight="bold")
     figure.text(0.29, 0.115, "Lower direction within pair", color=AMBER, fontsize=10, weight="bold")
-    figure.text(0.945, 0.115, "Arrows point to the target; labels give edge counts.",
+    figure.text(0.945, 0.115, f"Arrows point to the target. Values count {unit}.",
                 color=MUTED, fontsize=10, ha="right")
     figure.savefig(output, dpi=180, facecolor=BG)
     plt.close(figure)
 
 
-def plot_pair_matrix(pairs, month, output):
+def plot_pair_matrix(pairs, period, output, unit):
     if pairs.empty:
         return
     dyads, _ = ranked_dyads(pairs, 6)
@@ -198,11 +198,11 @@ def plot_pair_matrix(pairs, month, output):
     counts = incident_counts(pairs)
     extra = counts.loc[~counts.index.isin(routed)].head(max(0, 12 - len(routed))).index
     entities = counts.index[counts.index.isin(routed.union(extra))]
-    matrix = pairs.pivot(index="source", columns="target", values="relation_edges")
+    matrix = pairs.pivot(index="source", columns="target", values="weight")
     matrix = matrix.reindex(index=entities, columns=entities).fillna(0)
     values = matrix.to_numpy()
     norm = Normalize(vmin=0, vmax=max(1, values.max()))
-    figure = new_figure((11, 8), f"Source-to-target intensity  /  {month}",
+    figure = new_figure((11, 8), f"Source-to-target intensity  /  {period}",
                         f"{len(entities)} entities from the strongest pairs and highest overall activity.",
                         "GDELT training snapshots  ·  Diagonal cells exclude self-loops")
     axis = figure.add_axes([0.19, 0.18, 0.70, 0.61])
@@ -228,6 +228,6 @@ def plot_pair_matrix(pairs, month, output):
                       weight="bold" if norm(value) > 0.56 else "normal")
     figure.text(0.84, 0.813, "TARGET", color=MUTED, weight="bold", fontsize=9, ha="right")
     figure.text(0.125, 0.49, "SOURCE", color=MUTED, weight="bold", fontsize=9, rotation=90)
-    color_key(figure, [0.323, 0.126, 0.45, 0.016], HEAT_COLORS, norm, "Relation-edge rows")
+    color_key(figure, [0.323, 0.126, 0.45, 0.016], HEAT_COLORS, norm, unit.capitalize())
     figure.savefig(output, dpi=180, facecolor=BG)
     plt.close(figure)
