@@ -50,16 +50,4 @@ The one-month one-sided HLN p-values are 0.1383 and 0.1793 for seeds 42 and 123.
 
 ## Explore the input data
 
-Run these examples from the repository root. The graph example uses the DuckDB download and mappings above. The market example uses the included `data/market.csv`.
-
-```sh
-python -m pip install -e ".[examples]"
-python examples/plot_tkg.py --date 2020-01-08
-python examples/plot_tkg.py --date 2022-02-24
-python examples/summarize_market.py
-```
-
-- [plot_tkg.py](examples/plot_tkg.py) reads `training_ready_data` with the same CAMEO root-code filter as training. It writes a daily activity chart, a world map, a directed network and a source-to-target heatmap to `outputs/eda/tkg/`, together with the underlying CSV tables. The map shades countries by combined incoming and outgoing counts and connects the six mapped pairs with the largest combined counts. The network shows both directions of the six strongest pairs across all entities. Heatmap rows are sources and columns are targets. The world outlines come from [Natural Earth 1:110m](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/) v5.1.1. Specify `--db` to use a different DuckDB path or `--month YYYY-MM` for monthly figures.
-- [summarize_market.py](examples/summarize_market.py) writes three figures and three CSV tables to `outputs/eda/finance/`. It plots WTI realized variance and OVX, summarizes the two event sessions against their prior 20-session medians, and compares how OVX and trailing 22-session RV correlate with same-session RV and future RV over 1, 5 or 22 sessions. Trailing RV includes the current session. The correlation table uses matched dates and reports the full sample, 2020 only and the sample excluding 2020. For the last two groups, the entire trailing and target window must fall within the relevant period. Repeat `--event YYYY-MM-DD` to compare other WTI sessions.
-
-The two date examples cover [Iran's strikes on bases housing U.S. troops in Iraq](https://missilethreat.csis.org/when-iran-attacks/) and [Russia's full-scale invasion of Ukraine](https://www.un.org/sg/en/content/sg/statements/2022-02-24/statement-the-secretary-general-ukraine). Daily figures weight edges by GDELT event records recovered from the stored log weights. The pair CSV also reports the CAMEO 19 count and the pair's median daily event count over up to 20 preceding available snapshots, with absent pairs counted as zero. Monthly figures use relation-edge rows.
+See the [example guide](examples/README.md) for the WTI and OVX analysis and the GDELT graph visualizations.
