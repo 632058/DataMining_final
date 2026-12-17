@@ -48,15 +48,15 @@ The one-month one-sided HLN p-values are 0.1383 and 0.1793 for seeds 42 and 123.
 - Write modified runs to a separate directory with `--output outputs/my-run`. Omit `--reference` when changing the specification.
 - Join daily forecast files on `Date`, `Seed` and `Horizon` to compare losses on the same observations. `metrics.csv` reports QLIKE and one-sided HLN by period, seed and horizon.
 
-## Explore the market data
+## Explore the input data
 
-Run these examples from the repository root using the included `data/market.csv`.
+Run these examples from the repository root. The graph example uses the DuckDB download and mappings above. The market example uses the included `data/market.csv`.
 
 ```sh
 python -m pip install -e ".[examples]"
-python examples/plot_market.py
+python examples/plot_tkg.py --month 2020-04
 python examples/summarize_market.py
 ```
 
-- [plot_market.py](examples/plot_market.py) plots daily realized variance, its 22-session mean and OVX in `outputs/eda/market.png`.
+- [plot_tkg.py](examples/plot_tkg.py) reads `training_ready_data` with the same CAMEO root-code filter as training. It writes daily graph activity and a directional pair matrix to `outputs/eda/tkg/`, alongside daily and annual graph measures, relation counts by root code and the selected month's pair counts. Rows of the matrix are sources and columns are targets. Each cell counts relation-edge rows across snapshots. Specify `--db` to use a different DuckDB path.
 - [summarize_market.py](examples/summarize_market.py) writes annual counts, means, medians and 95th percentiles to `outputs/eda/annual_market_summary.csv`. It writes Pearson and Spearman correlations of OVX with same-session and next-session realized variance to `outputs/eda/ovx_rv_correlations.csv`. The session counts show which calendar years have partial coverage.

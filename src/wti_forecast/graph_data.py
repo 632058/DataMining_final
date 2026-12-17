@@ -20,6 +20,8 @@ class GraphData:
         with mapping.open("rb") as file:
             mappings = pickle.load(file)
         self.num_entities = mappings["num_entities"]
+        self.entity_labels = mappings["entity_le"].classes_
+        self.relation_labels = mappings["rel_le"].classes_
         self.oil_ids = mappings["entity_le"].transform(OIL_ENTITIES)
         self.dates = sorted(
             (pd.Timestamp(str(day)), index) for index, day in mappings["idx_to_date"].items()
@@ -27,7 +29,7 @@ class GraphData:
         if not self.dates or len({day for day, _ in self.dates}) != len(self.dates):
             raise ValueError("The GDELT mappings must have unique snapshot dates")
         self.relation_ids = set()
-        for index, code in enumerate(mappings["rel_le"].classes_):
+        for index, code in enumerate(self.relation_labels):
             root = str(code)[:2]
             if root.isdecimal() and int(root) >= 10:
                 self.relation_ids.add(index)
